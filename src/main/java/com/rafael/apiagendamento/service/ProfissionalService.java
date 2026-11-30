@@ -6,6 +6,7 @@ import com.rafael.apiagendamento.dto.profissional.UpdateProfissionalRequest;
 import com.rafael.apiagendamento.exceptions.ConflitoException;
 import com.rafael.apiagendamento.exceptions.DadosNaoEncontradoException;
 import com.rafael.apiagendamento.mappers.ProfissionalMapper;
+import com.rafael.apiagendamento.model.Client;
 import com.rafael.apiagendamento.model.Profissional;
 import com.rafael.apiagendamento.model.Role;
 import com.rafael.apiagendamento.repository.ProfissionalRepository;
@@ -17,9 +18,13 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.file.AccessDeniedException;
 import java.util.UUID;
 
 @Service
@@ -42,14 +47,16 @@ public class ProfissionalService {
     }
 
 
-    public ProfissionalResponse searchById(UUID id){
+    public ProfissionalResponse searchById(UUID id,UserDetails usuarioLogado){
         Profissional profissional = profissionalRepository.findById(id).orElseThrow(() -> new DadosNaoEncontradoException(id));
+        verificarDono(profissional,usuarioLogado);
         return profissionalMapper.toResponse(profissional);
     }
 
     @Transactional
-    public ProfissionalResponse update(UpdateProfissionalRequest updateProfissionalRequest,UUID id){
+    public ProfissionalResponse update(UpdateProfissionalRequest updateProfissionalRequest,UUID id,UserDetails usuarioLogado){
         Profissional profissional = profissionalRepository.findById(id).orElseThrow(()-> new DadosNaoEncontradoException(id));
+        verificarDono(profissional,usuarioLogado);
         profissionalMapper.updateEntity(updateProfissionalRequest,profissional);
         return profissionalMapper.toResponse(profissional);
     }
@@ -75,5 +82,12 @@ public class ProfissionalService {
         Pageable page = PageRequest.of(numeroPagina,tamanhoPagina, Sort.by("nome").ascending());
         Page<Profissional> resultadoPesquisa= profissionalRepository.findAll(specs,page);
         return resultadoPesquisa.map(profissionalMapper::toResponse);
+    }
+    private void verificarDono(Profissional profissional, UserDetails usuarioLogado) {
+        boolean isCliente = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_PROFISSIONAL"));
+        if (isCliente &&  !profissional.getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Você não possui acesso a este dados");
+        }
+
     }
 }

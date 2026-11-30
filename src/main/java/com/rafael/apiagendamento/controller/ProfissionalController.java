@@ -11,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,6 +28,7 @@ public class ProfissionalController implements GenericController{
 
     private final ProfissionalService profissionalService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<ProfissionalResponse> create(@RequestBody @Valid CreateProfissionalRequest createProfissionalRequest){
         ProfissionalResponse profissionalResponse = profissionalService.create(createProfissionalRequest);
@@ -32,24 +36,28 @@ public class ProfissionalController implements GenericController{
         return ResponseEntity.created(location).body(profissionalResponse);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
-    public ResponseEntity<ProfissionalResponse> searchById(@PathVariable UUID id){
-        ProfissionalResponse profissionalResponse = profissionalService.searchById(id);
+    public ResponseEntity<ProfissionalResponse> searchById(@PathVariable UUID id, @AuthenticationPrincipal UserDetails usuarioLogado){
+        ProfissionalResponse profissionalResponse = profissionalService.searchById(id,usuarioLogado);
         return ResponseEntity.ok(profissionalResponse);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','PROFISSIONAL')")
     @PatchMapping("/{id}")
-    public ResponseEntity<ProfissionalResponse> update(@RequestBody @Valid UpdateProfissionalRequest updateProfissionalRequest,@PathVariable UUID id){
-        ProfissionalResponse profissionalResponse = profissionalService.update(updateProfissionalRequest,id);
+    public ResponseEntity<ProfissionalResponse> update(@RequestBody @Valid UpdateProfissionalRequest updateProfissionalRequest,@PathVariable UUID id,@AuthenticationPrincipal UserDetails usuarioLogado){
+        ProfissionalResponse profissionalResponse = profissionalService.update(updateProfissionalRequest,id,usuarioLogado);
         return ResponseEntity.ok(profissionalResponse);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id){
         profissionalService.delete(id);
         return ResponseEntity.noContent().build();
 
     }
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<PagedModel<ProfissionalResponse>> searchSpecs(@RequestParam(value = "nome",required = false)String nome,
                                                                         @RequestParam(value = "especialidade",required = false)String especialidade,

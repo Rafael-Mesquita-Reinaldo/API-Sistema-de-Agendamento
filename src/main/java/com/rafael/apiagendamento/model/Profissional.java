@@ -26,9 +26,9 @@ public class Profissional {
 
     @OneToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "usuario_id",unique = true,nullable = false)
-    private User usuario;
+    private UserModel usuario;
 
-    public Profissional(String nome, String especialidade, User usuario) {
+    public Profissional(String nome, String especialidade, UserModel usuario) {
         this.nome = nome;
         this.especialidade = especialidade;
         this.usuario = usuario;
