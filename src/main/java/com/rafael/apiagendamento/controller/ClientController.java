@@ -41,7 +41,7 @@ public class ClientController implements GenericController {
         return ResponseEntity.ok(clientResponse);
     }
 
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('CLIENTE','ADMIN')")
     @PatchMapping("/{id}")
     public ResponseEntity<ClientResponse>update(@RequestBody @Valid UpdateClientRequest updateClientRequest, @PathVariable UUID id, @AuthenticationPrincipal UserDetails usuarioLogado){
         ClientResponse clientResponse = clientService.update(updateClientRequest,id,usuarioLogado);
@@ -55,7 +55,7 @@ public class ClientController implements GenericController {
         return ResponseEntity.noContent().build();
     }
 
-    @PreAuthorize("hasAnyRole('PROFISSIONAl','ADMIN')")
+    @PreAuthorize("hasAnyRole('PROFISSIONAL','ADMIN')")
     @GetMapping
     public ResponseEntity<PagedModel<ClientResponse>> searchSpecs(@RequestParam(value = "nome",required = false) String nome,
                                                                   @RequestParam(value = "telefone",required = false)String telefone,

@@ -17,6 +17,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -89,7 +90,7 @@ public class ClientService {
     private void verificarDono(Client client, UserDetails usuarioLogado){
         boolean isCliente = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_CLIENTE"));
         if (isCliente &&  !client.getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
-            throw new ConflitoException("Esses dados não pertence ao seu usuário.");
+            throw new AccessDeniedException("Esses dados não pertence ao seu usuário.");
         }
 
     }
