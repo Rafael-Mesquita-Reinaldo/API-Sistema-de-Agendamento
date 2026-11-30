@@ -26,10 +26,6 @@ public class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.POST,"/api/client").permitAll()
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
                         .requestMatchers("/api/users").hasRole("ADMIN")
-                        .requestMatchers("/api/servicos/**").hasAnyRole("ADMIN","PROFISSIONAIS")
-                        .requestMatchers("/api/servicos").hasAnyRole("ADMIN","PROFISSIONAIS")
-                        .requestMatchers("/api/profissionais/**").hasAnyRole("ADMIN","PROFISSIONAIS")
-                        .requestMatchers("/api/profissionais").hasAnyRole("ADMIN","PROFISSIONAIS")
                         .anyRequest()
                         .authenticated()
                 ).httpBasic(Customizer.withDefaults()).build();
