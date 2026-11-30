@@ -1,7 +1,7 @@
 package com.rafael.apiagendamento.specification;
 
 import com.rafael.apiagendamento.model.Client;
-import com.rafael.apiagendamento.model.User;
+import com.rafael.apiagendamento.model.UserModel;
 import jakarta.persistence.criteria.Join;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -18,7 +18,7 @@ public class ClientSpecification {
 
     public static Specification<Client> emailUserLike(String email){
         return ((root, query, cb) ->{
-            Join<Client, User> userJoin = root.join("usuario");
+            Join<Client, UserModel> userJoin = root.join("usuario");
             return cb.like(cb.lower(userJoin.get("email")),"%"+email.toLowerCase()+"%");
         } );
     }
