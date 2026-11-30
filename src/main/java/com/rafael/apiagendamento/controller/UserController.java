@@ -1,10 +1,8 @@
 package com.rafael.apiagendamento.controller;
 
 import com.rafael.apiagendamento.dto.users.AdminCreateUserRequest;
-import com.rafael.apiagendamento.dto.users.CreateUserRequest;
 import com.rafael.apiagendamento.dto.users.UpdateUserRequest;
 import com.rafael.apiagendamento.dto.users.UserResponse;
-import com.rafael.apiagendamento.model.Role;
 import com.rafael.apiagendamento.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +21,7 @@ public class UserController implements GenericController{
 
     @PostMapping
     public ResponseEntity<UserResponse> create(@RequestBody @Valid AdminCreateUserRequest adminCreateUserRequest){
-        UserResponse userResponse = userService.create(adminCreateUserRequest);
+        UserResponse userResponse = userService.createAdmin(adminCreateUserRequest);
         URI location = gerarHeadLocation(userResponse.id());
         return ResponseEntity.created(location).body(userResponse);
     }
