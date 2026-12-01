@@ -20,7 +20,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,16 +46,18 @@ public class AgendamentoService {
     }
 
     @Transactional
-    public AgendamentoResponse create(CreateAgendamentoRequest agendamentoRequest){
+    public AgendamentoResponse create(CreateAgendamentoRequest agendamentoRequest,UserDetails usuarioLogado){
         Client cliente = clientRepository.findById(agendamentoRequest.idClient()).orElseThrow(()-> new DadosNaoEncontradoException(agendamentoRequest.idClient()));
         Profissional profissional = profissionalRepository.findById(agendamentoRequest.idProfissional()).orElseThrow(()-> new DadosNaoEncontradoException(agendamentoRequest.idProfissional()));
-        Servico servico = servicoRepository.findById(agendamentoRequest.idServico()).orElseThrow(()->new DadosNaoEncontradoException(agendamentoRequest.idServico()));
+        Servico servico = servicoRepository.findById(agendamentoRequest.idServico()).orElseThrow(()->new DadosNaoEncontradoException(agendamentoRequest.idServico()));;
         Agendamento agendamento = agendamentoMapper.toEntityCreate(agendamentoRequest,cliente,profissional,servico);
         agendamento.setStatus(Status.AGENDADO);
         atualizarHorarioFinal(agendamento);
+        verificarDono(agendamento,usuarioLogado);
         for(Validador validador: validadores){
             validador.validar(agendamento);
         }
+
         return agendamentoMapper.toResponse(agendamentoRepository.save(agendamento));
     }
 
@@ -109,8 +110,9 @@ public class AgendamentoService {
 
     }
     @Transactional
-    public void agendamentoConcluido(UUID id){
+    public void agendamentoConcluido(UUID id,UserDetails usuarioLogado){
         Agendamento agendamento = agendamentoRepository.findById(id).orElseThrow(() -> new DadosNaoEncontradoException(id));
+        verificarDono(agendamento,usuarioLogado);
         if(agendamento.getStatus()!= Status.AGENDADO){
             throw new StatusAgendamentoException("Somente agendamentos AGENDADOS podem ser concluídos.");
         }
@@ -128,8 +130,11 @@ public class AgendamentoService {
 
     private void verificarDono(Agendamento agendamento,UserDetails usuarioLogado){
         boolean isCliente = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_CLIENTE"));
+        boolean isProfissional = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_PROFISSIONAL"));
         if (isCliente &&  !agendamento.getCliente().getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
-            throw new ConflitoException("Esse agendamento não pertence ao seu usuário.");
+            throw new ConflitoException("Esses dados não pertence ao seu usuário.");
+        }if (isProfissional &&  !agendamento.getProfissional().getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
+            throw new ConflitoException("Esses dados não pertence ao seu usuário.");
         }
 
     }

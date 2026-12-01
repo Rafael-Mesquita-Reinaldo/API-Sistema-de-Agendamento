@@ -32,8 +32,8 @@ public class AgendamentoController implements GenericController {
 
     @PreAuthorize("permitAll()")
     @PostMapping
-    public ResponseEntity<AgendamentoResponse> create(@RequestBody @Valid CreateAgendamentoRequest request){
-        AgendamentoResponse response = service.create(request);
+    public ResponseEntity<AgendamentoResponse> create(@RequestBody @Valid CreateAgendamentoRequest request,@AuthenticationPrincipal UserDetails usuarioLogado){
+        AgendamentoResponse response = service.create(request,usuarioLogado);
         URI location = gerarHeadLocation(response.id());
         return ResponseEntity.created(location).body(response);
     }
@@ -51,7 +51,7 @@ public class AgendamentoController implements GenericController {
         return ResponseEntity.ok(response);
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','PROFISSIONAl')")
+    @PreAuthorize("hasAnyRole('ADMIN','PROFISSIONAL')")
     @GetMapping
     public ResponseEntity<PagedModel<AgendamentoResponse>> searchSpecs(@RequestParam(name = "id_client",required = false)UUID idClient,
                                                                        @RequestParam(name = "id_profissional",required = false)UUID idProfissional,
@@ -65,9 +65,9 @@ public class AgendamentoController implements GenericController {
         return ResponseEntity.ok(new PagedModel<>(resultadoPesquisa));
     }
     @PatchMapping("/{id}/concluir")
-    @PreAuthorize("hasAnyRole('ADMIN','PROFISSIONAIS')")
-    public ResponseEntity<Void> agendamentoConcluido(@PathVariable UUID id){
-        service.agendamentoConcluido(id);
+    @PreAuthorize("hasAnyRole('ADMIN','PROFISSIONAL')")
+    public ResponseEntity<Void> agendamentoConcluido(@PathVariable UUID id,@AuthenticationPrincipal UserDetails usuarioLogado){
+        service.agendamentoConcluido(id,usuarioLogado);
         return ResponseEntity.noContent().build();
     }
     @PatchMapping("/{id}/cancelar")
