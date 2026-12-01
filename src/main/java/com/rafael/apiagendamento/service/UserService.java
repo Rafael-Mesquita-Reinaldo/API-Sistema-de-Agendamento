@@ -1,6 +1,5 @@
 package com.rafael.apiagendamento.service;
 
-import com.rafael.apiagendamento.dto.users.AdminCreateUserRequest;
 import com.rafael.apiagendamento.dto.users.CreateUserRequest;
 import com.rafael.apiagendamento.dto.users.UpdateUserRequest;
 import com.rafael.apiagendamento.dto.users.UserResponse;
@@ -25,22 +24,13 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
     @Transactional
-    public UserResponse createAdmin(AdminCreateUserRequest adminCreateUserRequest){
+    public UserResponse create(CreateUserRequest adminCreateUserRequest){
         if (userRepository.existsByEmail(adminCreateUserRequest.email())){
             throw new ConflitoException("Email existente.");
         }
         UserModel userModel = userMapper.toEntityAdminCreate(adminCreateUserRequest);
         userModel.setSenha(passwordEncoder.encode(userModel.getSenha()));
 
-        return userMapper.toResponse(userRepository.save(userModel));
-    }
-
-    @Transactional
-    public UserResponse create(CreateUserRequest createUserRequest){
-        if (userRepository.existsByEmail(createUserRequest.email())){
-            throw new ConflitoException("Email existente.");
-        }
-        UserModel userModel =userMapper.toEntityCreate(createUserRequest);
         return userMapper.toResponse(userRepository.save(userModel));
     }
 
@@ -56,6 +46,10 @@ public class UserService {
         }
         UserModel userModel =  userRepository.findById(updateUserRequest.id()).orElseThrow(()-> new DadosNaoEncontradoException(updateUserRequest.id()));
         userMapper.EntityUpdate(updateUserRequest, userModel);
+        userModel.setSenha(passwordEncoder.encode(updateUserRequest.senha()));
+        if (userRepository.existsByEmail(userModel.getEmail())){
+            throw new ConflitoException("Email Existente.");
+        }
         return userMapper.toResponse(userModel);
     }
 
