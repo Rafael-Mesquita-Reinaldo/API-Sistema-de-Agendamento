@@ -2,7 +2,7 @@ spring:
   application:
     name: apiagendamento
   datasource:
-    url: jdbc:postgresql://ep-cold-bar-b6s0hla1-pooler.c-2.sa-east-1.aws.neon.tech/neondb
+    url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
     drive-class-name: org.postgresql.Driver
