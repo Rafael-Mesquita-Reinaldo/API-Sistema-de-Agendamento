@@ -19,12 +19,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.file.AccessDeniedException;
 import java.util.UUID;
 
 @Service
@@ -34,11 +35,13 @@ public class ProfissionalService {
     private final ProfissionalRepository profissionalRepository;
     private final ProfissionalMapper profissionalMapper;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional
     public ProfissionalResponse create(CreateProfissionalRequest createProfissionalRequest){
         Profissional profissional = profissionalMapper.toEntityCreate(createProfissionalRequest);
         profissional.getUsuario().setRole(Role.PROFISSIONAL);
+        profissional.getUsuario().setSenha(passwordEncoder.encode(profissional.getUsuario().getSenha()));
         if (userRepository.existsByEmail(profissional.getUsuario().getEmail())){
             throw new ConflitoException("Email existente");
         }
@@ -84,9 +87,9 @@ public class ProfissionalService {
         return resultadoPesquisa.map(profissionalMapper::toResponse);
     }
     private void verificarDono(Profissional profissional, UserDetails usuarioLogado) {
-        boolean isCliente = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_PROFISSIONAL"));
-        if (isCliente &&  !profissional.getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Você não possui acesso a este dados");
+        boolean isProfissional = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_PROFISSIONAL"));
+        if (isProfissional &&  !profissional.getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
+            throw new AccessDeniedException("Esses dados não pertence ao seu usuário.");
         }
 
     }
