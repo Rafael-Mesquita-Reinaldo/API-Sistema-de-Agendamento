@@ -1,7 +1,6 @@
 package com.rafael.apiagendamento.dto.client;
 
 import com.rafael.apiagendamento.dto.users.CreateUserRequest;
-import com.rafael.apiagendamento.model.User;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
