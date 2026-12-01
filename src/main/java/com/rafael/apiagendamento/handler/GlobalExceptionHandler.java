@@ -7,6 +7,7 @@ import com.rafael.apiagendamento.exceptions.DadosNaoEncontradoException;
 import com.rafael.apiagendamento.exceptions.HorarioComercialException;
 import com.rafael.apiagendamento.exceptions.StatusAgendamentoException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -39,11 +40,11 @@ public class GlobalExceptionHandler {
         return new ErroResposta(HttpStatus.BAD_REQUEST.value(), e.getMessage(),List.of());
     }
 
-    @ExceptionHandler(ConflitoException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
-    public ErroResposta handleConflitoException(ConflitoException e){
-        return new ErroResposta(HttpStatus.CONFLICT.value(), e.getMessage(),List.of());
-    }
+//    @ExceptionHandler(ConflitoException.class)
+//    @ResponseStatus(HttpStatus.CONFLICT)
+//    public ErroResposta handleConflitoException(ConflitoException e){
+//        return new ErroResposta(HttpStatus.CONFLICT.value(), e.getMessage(),List.of());
+//    }
 
     @ExceptionHandler(HorarioComercialException.class)
     @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
@@ -55,6 +56,12 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
     public ErroResposta handleStatusAgendamentoException(StatusAgendamentoException e){
         return new ErroResposta(HttpStatus.UNPROCESSABLE_ENTITY.value(), e.getMessage(),List.of());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ErroResposta handleAccessDeniedException(AccessDeniedException e){
+        return new ErroResposta(HttpStatus.FORBIDDEN.value(), e.getMessage(),List.of());
     }
 
 
