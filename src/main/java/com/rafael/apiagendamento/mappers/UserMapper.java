@@ -1,5 +1,6 @@
 package com.rafael.apiagendamento.mappers;
 
+import com.rafael.apiagendamento.dto.users.AdminCreateUserRequest;
 import com.rafael.apiagendamento.dto.users.CreateUserRequest;
 import com.rafael.apiagendamento.dto.users.UpdateUserRequest;
 import com.rafael.apiagendamento.dto.users.UserResponse;
@@ -12,7 +13,7 @@ import org.mapstruct.MappingTarget;
 public interface UserMapper {
 
     UserModel toEntityCreate(CreateUserRequest createUserRequest);
-    UserModel toEntityAdminCreate(CreateUserRequest adminCreateUserRequest);
+    UserModel toEntityAdminCreate(AdminCreateUserRequest adminCreateUserRequest);
 
     @Mapping(target = "id", ignore = true)
     void EntityUpdate(UpdateUserRequest updateUserRequest, @MappingTarget UserModel userModel);

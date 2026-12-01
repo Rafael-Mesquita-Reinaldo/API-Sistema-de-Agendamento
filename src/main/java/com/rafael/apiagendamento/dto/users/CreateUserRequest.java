@@ -10,9 +10,7 @@ public record CreateUserRequest(
         @Email(message = "Email inválido")
         String email,
         @NotBlank(message = "Campo email é obrigatório!")
-        String senha,
-        @NotNull(message = "A role é necessaria para criar usuario")
-        Role role
+        String senha
 
 ) {
 }

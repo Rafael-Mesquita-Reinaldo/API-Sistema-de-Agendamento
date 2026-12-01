@@ -10,6 +10,9 @@ public interface UserRepository extends JpaRepository<UserModel, UUID> {
 
     boolean existsByEmail(String email);
 
+    boolean existsByEmailAndIdNot(String email, UUID id);
+
     Optional<UserModel> findByEmail(String email);
+
 
 }
