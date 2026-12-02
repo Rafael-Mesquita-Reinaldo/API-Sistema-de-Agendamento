@@ -20,6 +20,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -75,6 +76,10 @@ public class AgendamentoService {
         }
 
         if (request.idClient()!=null){
+            boolean isAdmin = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_ADMIN"));
+            if(!isAdmin){
+                throw new AccessDeniedException("Somente administradores podem alterar o cliente.");
+            }
             Client client = clientRepository.findById(request.idClient()).orElseThrow(() -> new DadosNaoEncontradoException(request.idClient()));
             agendamento.setCliente(client);
         }
@@ -132,9 +137,9 @@ public class AgendamentoService {
         boolean isCliente = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_CLIENTE"));
         boolean isProfissional = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_PROFISSIONAL"));
         if (isCliente &&  !agendamento.getCliente().getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
-            throw new ConflitoException("Esses dados não pertence ao seu usuário.");
+            throw new AccessDeniedException("Esses dados não pertence ao seu usuário.");
         }if (isProfissional &&  !agendamento.getProfissional().getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
-            throw new ConflitoException("Esses dados não pertence ao seu usuário.");
+            throw new AccessDeniedException("Esses dados não pertence ao seu usuário.");
         }
 
     }

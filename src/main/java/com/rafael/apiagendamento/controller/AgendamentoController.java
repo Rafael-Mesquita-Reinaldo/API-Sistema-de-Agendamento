@@ -30,7 +30,7 @@ public class AgendamentoController implements GenericController {
 
     private final AgendamentoService service;
 
-    @PreAuthorize("permitAll()")
+    @PreAuthorize("isAuthenticated()")
     @PostMapping
     public ResponseEntity<AgendamentoResponse> create(@RequestBody @Valid CreateAgendamentoRequest request,@AuthenticationPrincipal UserDetails usuarioLogado){
         AgendamentoResponse response = service.create(request,usuarioLogado);
