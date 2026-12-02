@@ -40,11 +40,11 @@ public class GlobalExceptionHandler {
         return new ErroResposta(HttpStatus.BAD_REQUEST.value(), e.getMessage(),List.of());
     }
 
-//    @ExceptionHandler(ConflitoException.class)
-//    @ResponseStatus(HttpStatus.CONFLICT)
-//    public ErroResposta handleConflitoException(ConflitoException e){
-//        return new ErroResposta(HttpStatus.CONFLICT.value(), e.getMessage(),List.of());
-//    }
+    @ExceptionHandler(ConflitoException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErroResposta handleConflitoException(ConflitoException e){
+        return new ErroResposta(HttpStatus.CONFLICT.value(), e.getMessage(),List.of());
+    }
 
     @ExceptionHandler(HorarioComercialException.class)
     @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
