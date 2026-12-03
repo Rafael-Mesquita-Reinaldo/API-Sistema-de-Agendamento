@@ -1,0 +1,57 @@
+name: CI - API Sistema de Agendamento
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+  services:
+    postgres:
+      image: postgres:17
+
+
+      env:
+        POSTGRES_DB: agendamento_test
+        POSTGRES_USER: test
+        POSTGRES_PASSWORD: test
+
+      ports:
+        - 5432:5432
+
+      options: >-
+        --health-cmd "pg_isready -U test -d agendamento_test"
+        --health-interval 10s
+        --health-timeout 5s
+        --health-retries 5
+  env:
+    DATABASE_URL: jdbc:postgresql://localhost:5432/agendamento_test
+    DATABASE_USERNAME: test
+    DATABASE_PASSWORD: test
+  steps:
+    - name: Baixar código do repositório
+      uses: actions/checkout@v6
+
+    - name: Configurar Java 21
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+        cache: 'maven'
+
+    - name: Dar permissão ao Maven Wrapper
+      run: chmod +x mvnw
+
+    - name: Compilar e executar testes
+      run: ./mvnw -B clean verify
