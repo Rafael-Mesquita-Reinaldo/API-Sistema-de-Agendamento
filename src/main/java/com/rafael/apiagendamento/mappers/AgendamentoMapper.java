@@ -24,7 +24,10 @@ public interface AgendamentoMapper {
     @Mapping(target = "profissional",ignore = true)
     @Mapping(target = "cliente",ignore = true)
     @Mapping(target = "servico",ignore = true)
+    @Mapping(target = "horaFim", ignore = true)
+    @Mapping(target = "status", ignore = true)
     void updateEntity(UpdateAgendamentoRequest request,@MappingTarget Agendamento agendamento);
+
     AgendamentoResponse toResponse(Agendamento agendamento);
 
 }

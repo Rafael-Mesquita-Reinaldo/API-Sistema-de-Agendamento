@@ -10,6 +10,7 @@ import org.mapstruct.*;
 public interface ProfissionalMapper {
 
     @Mapping(source = "createUserRequest",target = "usuario")
+    @Mapping(target = "id",ignore = true)
     Profissional toEntityCreate(CreateProfissionalRequest createProfissionalRequest);
 
 

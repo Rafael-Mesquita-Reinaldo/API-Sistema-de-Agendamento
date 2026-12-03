@@ -12,7 +12,11 @@ import org.mapstruct.MappingTarget;
 @Mapper(componentModel = "spring")
 public interface UserMapper {
 
+    @Mapping(target = "id",ignore = true)
+    @Mapping(target = "role",ignore = true)
     UserModel toEntityCreate(CreateUserRequest createUserRequest);
+
+    @Mapping(target = "id",ignore = true)
     UserModel toEntityAdminCreate(AdminCreateUserRequest adminCreateUserRequest);
 
     @Mapping(target = "id", ignore = true)

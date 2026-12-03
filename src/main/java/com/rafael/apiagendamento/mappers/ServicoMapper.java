@@ -9,6 +9,7 @@ import org.mapstruct.*;
 @Mapper(componentModel = "spring")
 public interface ServicoMapper {
 
+    @Mapping(target = "id", ignore = true)
     Servico toEntityCreate(CreateServicoRequest createServicoRequest);
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "id", ignore = true)

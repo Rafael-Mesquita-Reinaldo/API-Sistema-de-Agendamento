@@ -10,6 +10,7 @@ import org.mapstruct.*;
 public interface ClientMapper {
 
     @Mapping(source = "createUserRequest",target = "usuario")
+    @Mapping(target = "id",ignore = true)
     Client toEntityCreate(CreateClientRequest createClientRequest);
 
     @Mapping(target = "usuario",ignore = true)
