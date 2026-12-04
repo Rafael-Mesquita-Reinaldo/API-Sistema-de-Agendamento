@@ -89,7 +89,7 @@ public class ClientService {
     }
     private void verificarDono(Client client, UserDetails usuarioLogado){
         boolean isCliente = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_CLIENTE"));
-        if (isCliente &&  !client.getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
+        if (isCliente &&  !client.getUsuario().getEmail().equals(usuarioLogado.getUsername())){
             throw new AccessDeniedException("Esses dados não pertence ao seu usuário.");
         }
 

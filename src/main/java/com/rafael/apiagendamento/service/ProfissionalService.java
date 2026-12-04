@@ -88,7 +88,7 @@ public class ProfissionalService {
     }
     private void verificarDono(Profissional profissional, UserDetails usuarioLogado) {
         boolean isProfissional = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_PROFISSIONAL"));
-        if (isProfissional &&  !profissional.getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
+        if (isProfissional &&  !profissional.getUsuario().getEmail().equals(usuarioLogado.getUsername())){
             throw new AccessDeniedException("Esses dados não pertence ao seu usuário.");
         }
 

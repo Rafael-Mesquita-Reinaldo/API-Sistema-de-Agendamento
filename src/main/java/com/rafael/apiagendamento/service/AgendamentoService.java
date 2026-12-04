@@ -136,9 +136,9 @@ public class AgendamentoService {
     private void verificarDono(Agendamento agendamento,UserDetails usuarioLogado){
         boolean isCliente = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_CLIENTE"));
         boolean isProfissional = usuarioLogado.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_PROFISSIONAL"));
-        if (isCliente &&  !agendamento.getCliente().getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
+        if (isCliente &&  !agendamento.getCliente().getUsuario().getEmail().equals(usuarioLogado.getUsername())){
             throw new AccessDeniedException("Esses dados não pertence ao seu usuário.");
-        }if (isProfissional &&  !agendamento.getProfissional().getUsuario().getEmail().equalsIgnoreCase(usuarioLogado.getUsername())){
+        }if (isProfissional &&  !agendamento.getProfissional().getUsuario().getEmail().equals(usuarioLogado.getUsername())){
             throw new AccessDeniedException("Esses dados não pertence ao seu usuário.");
         }
 
