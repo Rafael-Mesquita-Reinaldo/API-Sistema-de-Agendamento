@@ -5,6 +5,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.util.Locale;
+
 public record AdminCreateUserRequest(
 
         @NotBlank(message = "Campo email é obrigatório!")
@@ -15,4 +17,9 @@ public record AdminCreateUserRequest(
         @NotNull(message = "A role é necessaria para criar usuario")
         Role role
 ) {
+        public AdminCreateUserRequest{
+                if(email != null){
+                        email = email.trim().toLowerCase(Locale.ROOT);
+                }
+        }
 }
