@@ -173,7 +173,6 @@ public class ServicoServiceTest {
     @Test
     void  buscandoTodosServicos(){
 
-        // Arrange
         Integer numeroPagina = 0;
         Integer tamanhoPagina = 5;
 
@@ -207,17 +206,13 @@ public class ServicoServiceTest {
 
         when(servicoMapper.toResponse(servico2)).thenReturn(responsEsperado2);
 
-        // Act
         Page<ServicoResponse> resultado = servicoService.servicoAll(numeroPagina, tamanhoPagina);
 
-        // Assert
         assertEquals(pagemockResponse, resultado);
 
         verify(servicoRepository).findAll(pageable);
         verify(servicoMapper).toResponse(servico1);
         verify(servicoMapper).toResponse(servico2);
-
-
     }
 
 
