@@ -79,6 +79,7 @@ public class ClientServiceTest {
         usuarioSalvo.setId(UUID.randomUUID());
 
         Client clientSalvo = clientSalvo(UUID.randomUUID());
+        clientSalvo.setUsuario(usuarioSalvo);
         ClientResponse responseEsperado = responseDe(clientSalvo);
 
         when(clientMapper.toEntityCreate(request)).thenReturn(client);
@@ -180,6 +181,8 @@ public class ClientServiceTest {
         UUID id = UUID.randomUUID();
         Client client = clientSalvo(id);
         UpdateClientRequest request = new UpdateClientRequest("Rafael Reinaldo","11988888888");
+        client.setNome(request.nome());
+        client.setTelefone(request.telefone());
         ClientResponse responseEsperado = responseDe(client);
 
         when(clientRepository.findById(id)).thenReturn(Optional.of(client));
