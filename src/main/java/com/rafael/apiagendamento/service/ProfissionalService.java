@@ -40,11 +40,11 @@ public class ProfissionalService {
     @Transactional
     public ProfissionalResponse create(CreateProfissionalRequest createProfissionalRequest){
         Profissional profissional = profissionalMapper.toEntityCreate(createProfissionalRequest);
-        profissional.getUsuario().setRole(Role.PROFISSIONAL);
-        profissional.getUsuario().setSenha(passwordEncoder.encode(profissional.getUsuario().getSenha()));
         if (userRepository.existsByEmail(profissional.getUsuario().getEmail())){
             throw new ConflitoException("Email existente");
         }
+        profissional.getUsuario().setRole(Role.PROFISSIONAL);
+        profissional.getUsuario().setSenha(passwordEncoder.encode(profissional.getUsuario().getSenha()));
         profissional.setUsuario(userRepository.save(profissional.getUsuario()));
         return profissionalMapper.toResponse(profissionalRepository.save(profissional));
     }
