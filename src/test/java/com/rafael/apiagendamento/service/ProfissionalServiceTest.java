@@ -110,7 +110,6 @@ public class ProfissionalServiceTest {
         Profissional profissional = new Profissional("João","Barbeiro",new UserModel(EMAIL,"123456",null));
 
         when(profissionalMapper.toEntityCreate(request)).thenReturn(profissional);
-        when(passwordEncoder.encode("123456")).thenReturn("senhaCriptografada");
         when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
 
         assertThrows(ConflitoException.class, ()-> profissionalService.create(request));
@@ -119,6 +118,7 @@ public class ProfissionalServiceTest {
         verify(userRepository, never()).save(any());
         verifyNoInteractions(profissionalRepository);
         verify(profissionalMapper, never()).toResponse(any());
+        verifyNoInteractions(passwordEncoder);
     }
 
 
@@ -203,7 +203,7 @@ public class ProfissionalServiceTest {
             profissional.setEspecialidade(request.especialidade());
             return null;
         }).when(profissionalMapper).updateEntity(request,profissional);
-        ProfissionalResponse responseEsperado = responseDe(profissional);
+        ProfissionalResponse responseEsperado = new ProfissionalResponse(id, request.nome(), request.especialidade(), new UserResponse(profissional.getUsuario().getId(), profissional.getUsuario().getEmail(), profissional.getUsuario().getRole()));
 
         when(profissionalMapper.toResponse(profissional)).thenAnswer(invocation -> responseDe(profissional));
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
