@@ -181,10 +181,14 @@ public class ClientServiceTest {
         UUID id = UUID.randomUUID();
         Client client = clientSalvo(id);
         UpdateClientRequest request = new UpdateClientRequest("Rafael Reinaldo","11988888888");
-        client.setNome(request.nome());
-        client.setTelefone(request.telefone());
+        doAnswer(invocation -> {
+            client.setNome(request.nome());
+            client.setTelefone(request.telefone());
+            return null;
+        }).when(clientMapper).entityUpdate(request,client);
         ClientResponse responseEsperado = responseDe(client);
 
+        when(clientMapper.toResponse(client)).thenAnswer(invocation -> responseDe(client));
         when(clientRepository.findById(id)).thenReturn(Optional.of(client));
         when(clientMapper.toResponse(client)).thenReturn(responseEsperado);
 
