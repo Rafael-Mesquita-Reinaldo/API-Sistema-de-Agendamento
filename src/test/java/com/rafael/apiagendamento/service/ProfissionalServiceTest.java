@@ -48,14 +48,15 @@ public class ProfissionalServiceTest {
     @InjectMocks
     private ProfissionalService profissionalService;
 
-    private static final String EMAIL = "joao@email.com";
+    private static final String EMAIL1 = "joao@email.com";
+    private static  final String EMAIL2 = "pedro@gmail.com";
 
     private UserDetails usuarioLogado(String email, String role){
         return User.withUsername(email).password("senha").roles(role).build();
     }
 
-    private Profissional profissionalSalvo(UUID id){
-        UserModel usuario = new UserModel(EMAIL,"senhaCriptografada", Role.PROFISSIONAL);
+    private Profissional profissionalSalvo(UUID id,String email){
+        UserModel usuario = new UserModel(email,"senhaCriptografada", Role.PROFISSIONAL);
         usuario.setId(UUID.randomUUID());
         Profissional profissional = new Profissional("João","Barbeiro",usuario);
         profissional.setId(id);
@@ -70,21 +71,21 @@ public class ProfissionalServiceTest {
 
     @Test
     void cadastrarProfissional(){
-        CreateProfissionalRequest request = new CreateProfissionalRequest("João","Barbeiro",new CreateUserRequest(EMAIL,"123456"));
+        CreateProfissionalRequest request = new CreateProfissionalRequest("João","Barbeiro",new CreateUserRequest(EMAIL1,"123456"));
 
-        UserModel usuario = new UserModel(EMAIL,"123456",null);
+        UserModel usuario = new UserModel(EMAIL1,"123456",null);
         Profissional profissional = new Profissional("João","Barbeiro",usuario);
 
-        UserModel usuarioSalvo = new UserModel(EMAIL,"senhaCriptografada",Role.PROFISSIONAL);
+        UserModel usuarioSalvo = new UserModel(EMAIL1,"senhaCriptografada",Role.PROFISSIONAL);
         usuarioSalvo.setId(UUID.randomUUID());
 
-        Profissional profissionalSalvo = profissionalSalvo(UUID.randomUUID());
+        Profissional profissionalSalvo = profissionalSalvo(UUID.randomUUID(),EMAIL1);
         profissionalSalvo.setUsuario(usuarioSalvo);
         ProfissionalResponse responseEsperado = responseDe(profissionalSalvo);
 
         when(profissionalMapper.toEntityCreate(request)).thenReturn(profissional);
         when(passwordEncoder.encode("123456")).thenReturn("senhaCriptografada");
-        when(userRepository.existsByEmail(EMAIL)).thenReturn(false);
+        when(userRepository.existsByEmail(EMAIL1)).thenReturn(false);
         when(userRepository.save(usuario)).thenReturn(usuarioSalvo);
         when(profissionalRepository.save(profissional)).thenReturn(profissionalSalvo);
         when(profissionalMapper.toResponse(profissionalSalvo)).thenReturn(responseEsperado);
@@ -98,7 +99,7 @@ public class ProfissionalServiceTest {
         assertSame(usuarioSalvo, profissional.getUsuario());
 
         verify(passwordEncoder).encode("123456");
-        verify(userRepository).existsByEmail(EMAIL);
+        verify(userRepository).existsByEmail(EMAIL1);
         verify(userRepository).save(usuario);
         verify(profissionalRepository).save(profissional);
         verify(profissionalMapper).toResponse(profissionalSalvo);
@@ -106,15 +107,15 @@ public class ProfissionalServiceTest {
 
     @Test
     void cadastrarProfissionalComEmailExistente(){
-        CreateProfissionalRequest request = new CreateProfissionalRequest("João","Barbeiro",new CreateUserRequest(EMAIL,"123456"));
-        Profissional profissional = new Profissional("João","Barbeiro",new UserModel(EMAIL,"123456",null));
+        CreateProfissionalRequest request = new CreateProfissionalRequest("João","Barbeiro",new CreateUserRequest(EMAIL1,"123456"));
+        Profissional profissional = new Profissional("João","Barbeiro",new UserModel(EMAIL1,"123456",null));
 
         when(profissionalMapper.toEntityCreate(request)).thenReturn(profissional);
-        when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
+        when(userRepository.existsByEmail(EMAIL1)).thenReturn(true);
 
         assertThrows(ConflitoException.class, ()-> profissionalService.create(request));
 
-        verify(userRepository).existsByEmail(EMAIL);
+        verify(userRepository).existsByEmail(EMAIL1);
         verify(userRepository, never()).save(any());
         verifyNoInteractions(profissionalRepository);
         verify(profissionalMapper, never()).toResponse(any());
@@ -125,13 +126,13 @@ public class ProfissionalServiceTest {
     @Test
     void buscarProfissionalPorIdSendoODono(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id);
+        Profissional profissional = profissionalSalvo(id,EMAIL1);
         ProfissionalResponse responseEsperado = responseDe(profissional);
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
         when(profissionalMapper.toResponse(profissional)).thenReturn(responseEsperado);
 
-        ProfissionalResponse resultado = profissionalService.searchById(id, usuarioLogado(EMAIL,"PROFISSIONAL"));
+        ProfissionalResponse resultado = profissionalService.searchById(id, usuarioLogado(EMAIL1,"PROFISSIONAL"));
 
         assertEquals(responseEsperado,resultado);
         verify(profissionalRepository).findById(id);
@@ -141,7 +142,7 @@ public class ProfissionalServiceTest {
     @Test
     void buscarProfissionalPorIdComoAdmin(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id);
+        Profissional profissional = profissionalSalvo(id,EMAIL1);
         ProfissionalResponse responseEsperado = responseDe(profissional);
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
@@ -155,7 +156,7 @@ public class ProfissionalServiceTest {
     @Test
     void buscarProfissionalPorIdComoCliente(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id);
+        Profissional profissional = profissionalSalvo(id,EMAIL1);
         ProfissionalResponse responseEsperado = responseDe(profissional);
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
@@ -169,7 +170,7 @@ public class ProfissionalServiceTest {
     @Test
     void buscarProfissionalPorIdDeOutroProfissional(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id);
+        Profissional profissional = profissionalSalvo(id,EMAIL1);
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
 
@@ -187,7 +188,7 @@ public class ProfissionalServiceTest {
         when(profissionalRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThrows(DadosNaoEncontradoException.class,
-                ()-> profissionalService.searchById(id, usuarioLogado(EMAIL,"PROFISSIONAL")));
+                ()-> profissionalService.searchById(id, usuarioLogado(EMAIL1,"PROFISSIONAL")));
 
         verify(profissionalRepository).findById(id);
         verifyNoInteractions(profissionalMapper);
@@ -196,7 +197,7 @@ public class ProfissionalServiceTest {
     @Test
     void atualizarProfissionalSendoODono(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id);
+        Profissional profissional = profissionalSalvo(id,EMAIL1);
         UpdateProfissionalRequest request = new UpdateProfissionalRequest("João Silva","Cabeleireiro");
         doAnswer(invocation -> {
             profissional.setNome(request.nome());
@@ -208,7 +209,7 @@ public class ProfissionalServiceTest {
         when(profissionalMapper.toResponse(profissional)).thenAnswer(invocation -> responseDe(profissional));
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
 
-        ProfissionalResponse resultado = profissionalService.update(request,id,usuarioLogado(EMAIL,"PROFISSIONAL"));
+        ProfissionalResponse resultado = profissionalService.update(request,id,usuarioLogado(EMAIL1,"PROFISSIONAL"));
 
         assertEquals(responseEsperado,resultado);
         verify(profissionalRepository).findById(id);
@@ -220,7 +221,7 @@ public class ProfissionalServiceTest {
     @Test
     void atualizarProfissionalComoAdmin(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id);
+        Profissional profissional = profissionalSalvo(id,EMAIL1);
         UpdateProfissionalRequest request = new UpdateProfissionalRequest(null,"Cabeleireiro");
         ProfissionalResponse responseEsperado = responseDe(profissional);
 
@@ -236,7 +237,7 @@ public class ProfissionalServiceTest {
     @Test
     void atualizarProfissionalDeOutroProfissional(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id);
+        Profissional profissional = profissionalSalvo(id,EMAIL1);
         UpdateProfissionalRequest request = new UpdateProfissionalRequest("João Silva","Cabeleireiro");
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
@@ -256,7 +257,7 @@ public class ProfissionalServiceTest {
         when(profissionalRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThrows(DadosNaoEncontradoException.class,
-                ()-> profissionalService.update(request,id,usuarioLogado(EMAIL,"PROFISSIONAL")));
+                ()-> profissionalService.update(request,id,usuarioLogado(EMAIL1,"PROFISSIONAL")));
 
         verify(profissionalRepository).findById(id);
         verifyNoInteractions(profissionalMapper);
@@ -265,7 +266,7 @@ public class ProfissionalServiceTest {
     @Test
     void deletarProfissionalEncontrado(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id);
+        Profissional profissional = profissionalSalvo(id,EMAIL1);
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
 
@@ -292,9 +293,9 @@ public class ProfissionalServiceTest {
         Integer tamanhoPagina = 5;
         Pageable pageable = PageRequest.of(numeroPagina,tamanhoPagina,Sort.by("nome").ascending());
 
-        Profissional profissional1 = profissionalSalvo(UUID.randomUUID());
-        Profissional profissional2 = profissionalSalvo(UUID.randomUUID());
-        profissional2.setNome("Joana");
+        Profissional profissional1 = profissionalSalvo(UUID.randomUUID(),EMAIL1);
+        Profissional profissional2 = profissionalSalvo(UUID.randomUUID(),EMAIL2);
+        profissional2.setNome("pedro");
 
         ProfissionalResponse response1 = responseDe(profissional1);
         ProfissionalResponse response2 = responseDe(profissional2);
@@ -305,7 +306,7 @@ public class ProfissionalServiceTest {
         when(profissionalMapper.toResponse(profissional1)).thenReturn(response1);
         when(profissionalMapper.toResponse(profissional2)).thenReturn(response2);
 
-        Page<ProfissionalResponse> resultado = profissionalService.searchSpecs("jo","barb",EMAIL,numeroPagina,tamanhoPagina);
+        Page<ProfissionalResponse> resultado = profissionalService.searchSpecs("pe","barb",EMAIL2,numeroPagina,tamanhoPagina);
 
         assertEquals(new PageImpl<>(List.of(response1,response2),pageable,2), resultado);
         verify(profissionalRepository).findAll(any(Specification.class),eq(pageable));
