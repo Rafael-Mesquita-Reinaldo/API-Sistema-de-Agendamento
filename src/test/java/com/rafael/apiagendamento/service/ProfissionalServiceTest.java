@@ -55,10 +55,10 @@ public class ProfissionalServiceTest {
         return User.withUsername(email).password("senha").roles(role).build();
     }
 
-    private Profissional profissionalSalvo(UUID id,String email){
+    private Profissional profissionalSalvo(UUID id,String nome,String email){
         UserModel usuario = new UserModel(email,"senhaCriptografada", Role.PROFISSIONAL);
         usuario.setId(UUID.randomUUID());
-        Profissional profissional = new Profissional("João","Barbeiro",usuario);
+        Profissional profissional = new Profissional(nome,"Barbeiro",usuario);
         profissional.setId(id);
         return profissional;
     }
@@ -79,7 +79,7 @@ public class ProfissionalServiceTest {
         UserModel usuarioSalvo = new UserModel(EMAIL1,"senhaCriptografada",Role.PROFISSIONAL);
         usuarioSalvo.setId(UUID.randomUUID());
 
-        Profissional profissionalSalvo = profissionalSalvo(UUID.randomUUID(),EMAIL1);
+        Profissional profissionalSalvo = profissionalSalvo(UUID.randomUUID(),"João",EMAIL1);
         profissionalSalvo.setUsuario(usuarioSalvo);
         ProfissionalResponse responseEsperado = responseDe(profissionalSalvo);
 
@@ -126,7 +126,7 @@ public class ProfissionalServiceTest {
     @Test
     void buscarProfissionalPorIdSendoODono(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id,EMAIL1);
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
         ProfissionalResponse responseEsperado = responseDe(profissional);
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
@@ -142,7 +142,7 @@ public class ProfissionalServiceTest {
     @Test
     void buscarProfissionalPorIdComoAdmin(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id,EMAIL1);
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
         ProfissionalResponse responseEsperado = responseDe(profissional);
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
@@ -156,7 +156,7 @@ public class ProfissionalServiceTest {
     @Test
     void buscarProfissionalPorIdComoCliente(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id,EMAIL1);
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
         ProfissionalResponse responseEsperado = responseDe(profissional);
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
@@ -170,7 +170,7 @@ public class ProfissionalServiceTest {
     @Test
     void buscarProfissionalPorIdDeOutroProfissional(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id,EMAIL1);
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
 
@@ -197,7 +197,7 @@ public class ProfissionalServiceTest {
     @Test
     void atualizarProfissionalSendoODono(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id,EMAIL1);
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
         UpdateProfissionalRequest request = new UpdateProfissionalRequest("João Silva","Cabeleireiro");
         doAnswer(invocation -> {
             profissional.setNome(request.nome());
@@ -221,7 +221,7 @@ public class ProfissionalServiceTest {
     @Test
     void atualizarProfissionalComoAdmin(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id,EMAIL1);
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
         UpdateProfissionalRequest request = new UpdateProfissionalRequest(null,"Cabeleireiro");
         ProfissionalResponse responseEsperado = responseDe(profissional);
 
@@ -237,7 +237,7 @@ public class ProfissionalServiceTest {
     @Test
     void atualizarProfissionalDeOutroProfissional(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id,EMAIL1);
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
         UpdateProfissionalRequest request = new UpdateProfissionalRequest("João Silva","Cabeleireiro");
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
@@ -266,7 +266,7 @@ public class ProfissionalServiceTest {
     @Test
     void deletarProfissionalEncontrado(){
         UUID id = UUID.randomUUID();
-        Profissional profissional = profissionalSalvo(id,EMAIL1);
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
 
@@ -293,9 +293,8 @@ public class ProfissionalServiceTest {
         Integer tamanhoPagina = 5;
         Pageable pageable = PageRequest.of(numeroPagina,tamanhoPagina,Sort.by("nome").ascending());
 
-        Profissional profissional1 = profissionalSalvo(UUID.randomUUID(),EMAIL1);
-        Profissional profissional2 = profissionalSalvo(UUID.randomUUID(),EMAIL2);
-        profissional2.setNome("pedro");
+        Profissional profissional1 = profissionalSalvo(UUID.randomUUID(),"João",EMAIL1);
+        Profissional profissional2 = profissionalSalvo(UUID.randomUUID(),"Pedro",EMAIL2);
 
         ProfissionalResponse response1 = responseDe(profissional1);
         ProfissionalResponse response2 = responseDe(profissional2);
@@ -306,7 +305,7 @@ public class ProfissionalServiceTest {
         when(profissionalMapper.toResponse(profissional1)).thenReturn(response1);
         when(profissionalMapper.toResponse(profissional2)).thenReturn(response2);
 
-        Page<ProfissionalResponse> resultado = profissionalService.searchSpecs("pe","barb",EMAIL2,numeroPagina,tamanhoPagina);
+        Page<ProfissionalResponse> resultado = profissionalService.searchSpecs(null,"barb",EMAIL2,numeroPagina,tamanhoPagina);
 
         assertEquals(new PageImpl<>(List.of(response1,response2),pageable,2), resultado);
         verify(profissionalRepository).findAll(any(Specification.class),eq(pageable));
