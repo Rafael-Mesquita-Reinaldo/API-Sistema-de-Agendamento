@@ -305,7 +305,7 @@ public class ProfissionalServiceTest {
         when(profissionalMapper.toResponse(profissional1)).thenReturn(response1);
         when(profissionalMapper.toResponse(profissional2)).thenReturn(response2);
 
-        Page<ProfissionalResponse> resultado = profissionalService.searchSpecs(null,"barb",EMAIL2,numeroPagina,tamanhoPagina);
+        Page<ProfissionalResponse> resultado = profissionalService.searchSpecs(null,"barb",null,numeroPagina,tamanhoPagina);
 
         assertEquals(new PageImpl<>(List.of(response1,response2),pageable,2), resultado);
         verify(profissionalRepository).findAll(any(Specification.class),eq(pageable));
