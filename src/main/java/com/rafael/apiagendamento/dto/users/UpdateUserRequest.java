@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.util.Locale;
 import java.util.UUID;
 
 public record UpdateUserRequest(
@@ -14,8 +15,11 @@ public record UpdateUserRequest(
         @Email(message = "Email inválido")
         String email,
         @NotBlank(message = "Campo email é obrigatório!")
-        String senha,
-        @NotNull(message = "Campo de tipo de usuário é obrigatório!")
-        Role role
+        String senha
 ) {
+    public UpdateUserRequest{
+        if(email != null){
+            email = email.trim().toLowerCase(Locale.ROOT);
+        }
+    }
 }

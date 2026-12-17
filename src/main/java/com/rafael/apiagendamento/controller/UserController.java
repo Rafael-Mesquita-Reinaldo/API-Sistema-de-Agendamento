@@ -1,7 +1,7 @@
 package com.rafael.apiagendamento.controller;
 
 import com.rafael.apiagendamento.dto.users.AdminCreateUserRequest;
-import com.rafael.apiagendamento.dto.users.UpdateUserRequest;
+import com.rafael.apiagendamento.dto.users.AdminUpdateUserRequest;
 import com.rafael.apiagendamento.dto.users.UserResponse;
 import com.rafael.apiagendamento.service.UserService;
 import jakarta.validation.Valid;
@@ -34,7 +34,7 @@ public class UserController implements GenericController{
     }
 
     @PutMapping
-    public ResponseEntity<UserResponse>update(@RequestBody @Valid UpdateUserRequest updateUserRequest){
+    public ResponseEntity<UserResponse>update(@RequestBody @Valid AdminUpdateUserRequest updateUserRequest){
         UserResponse userResponse = userService.update(updateUserRequest);
         return ResponseEntity.ok(userResponse);
     }

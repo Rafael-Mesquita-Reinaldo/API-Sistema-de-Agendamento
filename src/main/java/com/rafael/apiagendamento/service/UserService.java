@@ -1,8 +1,7 @@
 package com.rafael.apiagendamento.service;
 
 import com.rafael.apiagendamento.dto.users.AdminCreateUserRequest;
-import com.rafael.apiagendamento.dto.users.CreateUserRequest;
-import com.rafael.apiagendamento.dto.users.UpdateUserRequest;
+import com.rafael.apiagendamento.dto.users.AdminUpdateUserRequest;
 import com.rafael.apiagendamento.dto.users.UserResponse;
 import com.rafael.apiagendamento.exceptions.ConflitoException;
 import com.rafael.apiagendamento.exceptions.DadosNaoEncontradoException;
@@ -41,7 +40,7 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse update(UpdateUserRequest updateUserRequest){
+    public UserResponse update(AdminUpdateUserRequest updateUserRequest){
         if (updateUserRequest.id()== null){
             throw new IllegalArgumentException("Para atualizar, é necessário do ID!");
         }
@@ -49,7 +48,7 @@ public class UserService {
         if (userRepository.existsByEmailAndIdNot(updateUserRequest.email(),updateUserRequest.id())){
             throw new ConflitoException("Email Existente.");
         }
-        userMapper.EntityUpdate(updateUserRequest, userModel);
+        userMapper.EntityUpdateAdmin(updateUserRequest, userModel);
         userModel.setSenha(passwordEncoder.encode(updateUserRequest.senha()));
         return userMapper.toResponse(userModel);
     }
@@ -57,7 +56,7 @@ public class UserService {
     @Transactional
     public void delete(UUID id){
         if (!userRepository.existsById(id)){
-            throw new IllegalArgumentException("Usuário não encontrado");
+            throw new DadosNaoEncontradoException(id);
         }
         userRepository.deleteById(id);
     }
