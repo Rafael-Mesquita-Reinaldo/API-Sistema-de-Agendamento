@@ -69,7 +69,7 @@ public class ClientService {
             }
             userMapper.EntityUpdate(userRequest,userModel);
             if (userRequest.senha() != null){
-                userModel.setSenha(passwordEncoder.encode(userModel.getSenha()));
+                userModel.setSenha(passwordEncoder.encode(userRequest.senha()));
             }
         }
         clientMapper.entityUpdate(updateClientRequest,client);
