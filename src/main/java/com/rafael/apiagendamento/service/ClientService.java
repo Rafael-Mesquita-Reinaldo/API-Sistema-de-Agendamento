@@ -68,7 +68,7 @@ public class ClientService {
                 throw new ConflitoException("Email existente.");
             }
             userMapper.EntityUpdate(userRequest,userModel);
-            if (userModel != null){
+            if (userRequest.senha() != null){
                 userModel.setSenha(passwordEncoder.encode(userModel.getSenha()));
             }
         }

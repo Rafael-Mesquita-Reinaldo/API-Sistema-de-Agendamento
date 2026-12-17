@@ -7,8 +7,6 @@ import java.util.Locale;
 import java.util.UUID;
 
 public record UpdateUserRequest(
-        @NotNull(message = "Campo id para atualizar é obrigatório!")
-        UUID id,
         @Email(message = "Email inválido")
         String email,
         @Size(min = 8, max = 72, message = "A senha deve ter entre 8 e 72 caracteres.")
