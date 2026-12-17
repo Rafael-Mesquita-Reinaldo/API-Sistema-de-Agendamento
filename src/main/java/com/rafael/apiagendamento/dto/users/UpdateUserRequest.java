@@ -1,9 +1,7 @@
 package com.rafael.apiagendamento.dto.users;
 
 import com.rafael.apiagendamento.model.Role;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.*;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -11,10 +9,10 @@ import java.util.UUID;
 public record UpdateUserRequest(
         @NotNull(message = "Campo id para atualizar é obrigatório!")
         UUID id,
-        @NotBlank(message = "Campo email é obrigatório!")
         @Email(message = "Email inválido")
         String email,
-        @NotBlank(message = "Campo email é obrigatório!")
+        @Size(min = 8, max = 72, message = "A senha deve ter entre 8 e 72 caracteres.")
+        @Pattern(regexp = ".*\\S.*")
         String senha
 ) {
     public UpdateUserRequest{

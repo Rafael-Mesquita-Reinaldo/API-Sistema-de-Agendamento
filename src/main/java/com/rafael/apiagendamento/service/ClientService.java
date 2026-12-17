@@ -3,11 +3,14 @@ package com.rafael.apiagendamento.service;
 import com.rafael.apiagendamento.dto.client.ClientResponse;
 import com.rafael.apiagendamento.dto.client.CreateClientRequest;
 import com.rafael.apiagendamento.dto.client.UpdateClientRequest;
+import com.rafael.apiagendamento.dto.users.UpdateUserRequest;
 import com.rafael.apiagendamento.exceptions.ConflitoException;
 import com.rafael.apiagendamento.exceptions.DadosNaoEncontradoException;
 import com.rafael.apiagendamento.mappers.ClientMapper;
+import com.rafael.apiagendamento.mappers.UserMapper;
 import com.rafael.apiagendamento.model.Client;
 import com.rafael.apiagendamento.model.Role;
+import com.rafael.apiagendamento.model.UserModel;
 import com.rafael.apiagendamento.repository.ClientRepository;
 import com.rafael.apiagendamento.repository.UserRepository;
 import com.rafael.apiagendamento.specification.ClientSpecification;
@@ -33,6 +36,7 @@ public class ClientService {
     private final ClientMapper clientMapper;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UserMapper userMapper;
 
     @Transactional
     public ClientResponse create(CreateClientRequest createClientRequest){
@@ -56,6 +60,18 @@ public class ClientService {
     public ClientResponse update(UpdateClientRequest updateClientRequest,UUID id,UserDetails usuarioLogado){
         Client client = clientRepository.findById(id).orElseThrow(()-> new DadosNaoEncontradoException(id));
         verificarDono(client,usuarioLogado);
+        UpdateUserRequest userRequest = updateClientRequest.updateUserRequest();
+        if (userRequest != null){
+            UserModel userModel = client.getUsuario();
+
+            if (userRequest.email() != null && userRepository.existsByEmailAndIdNot(userRequest.email(),userModel.getId())){
+                throw new ConflitoException("Email existente.");
+            }
+            userMapper.EntityUpdate(userRequest,userModel);
+            if (userModel != null){
+                userModel.setSenha(passwordEncoder.encode(userModel.getSenha()));
+            }
+        }
         clientMapper.entityUpdate(updateClientRequest,client);
         return clientMapper.toResponse(client);
 

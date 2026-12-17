@@ -13,7 +13,6 @@ public interface ClientMapper {
     @Mapping(target = "id",ignore = true)
     Client toEntityCreate(CreateClientRequest createClientRequest);
 
-    @Mapping(target = "usuario",ignore = true)
     @Mapping(target = "id",ignore = true)
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     void entityUpdate(UpdateClientRequest updateClientRequest, @MappingTarget Client client);
