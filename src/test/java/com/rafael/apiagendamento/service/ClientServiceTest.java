@@ -190,7 +190,7 @@ public class ClientServiceTest {
 
         when(clientMapper.toResponse(client)).thenAnswer(invocation -> responseDe(client));
         when(clientRepository.findById(id)).thenReturn(Optional.of(client));
-        when(clientMapper.toResponse(client)).thenReturn(responseEsperado);
+
 
         ClientResponse resultado = clientService.update(request,id,usuarioLogado(EMAIL,"CLIENTE"));
 
