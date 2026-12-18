@@ -4,10 +4,12 @@ import com.rafael.apiagendamento.dto.client.ClientResponse;
 import com.rafael.apiagendamento.dto.client.CreateClientRequest;
 import com.rafael.apiagendamento.dto.client.UpdateClientRequest;
 import com.rafael.apiagendamento.dto.users.CreateUserRequest;
+import com.rafael.apiagendamento.dto.users.UpdateUserRequest;
 import com.rafael.apiagendamento.dto.users.UserResponse;
 import com.rafael.apiagendamento.exceptions.ConflitoException;
 import com.rafael.apiagendamento.exceptions.DadosNaoEncontradoException;
 import com.rafael.apiagendamento.mappers.ClientMapper;
+import com.rafael.apiagendamento.mappers.UserMapper;
 import com.rafael.apiagendamento.model.Client;
 import com.rafael.apiagendamento.model.Role;
 import com.rafael.apiagendamento.model.UserModel;
@@ -45,10 +47,13 @@ public class ClientServiceTest {
     private UserRepository userRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private UserMapper userMapper;
     @InjectMocks
     private ClientService clientService;
 
     private static final String EMAIL = "rafael@email.com";
+    private static final String EMAIL2 = "ana@email.com";
 
     private UserDetails usuarioLogado(String email, String role){
         return User.withUsername(email).password("senha").roles(role).build();
@@ -180,17 +185,17 @@ public class ClientServiceTest {
     void atualizarClienteSendoODono(){
         UUID id = UUID.randomUUID();
         Client client = clientSalvo(id);
-        UpdateClientRequest request = new UpdateClientRequest("Rafael Reinaldo","11988888888");
+        UpdateClientRequest request = new UpdateClientRequest("Rafael Reinaldo","11988888888",null);
         doAnswer(invocation -> {
             client.setNome(request.nome());
             client.setTelefone(request.telefone());
             return null;
         }).when(clientMapper).entityUpdate(request,client);
-        ClientResponse responseEsperado = responseDe(client);
+        ClientResponse responseEsperado = new ClientResponse(id,"Rafael Reinaldo","11988888888",
+                responseDe(client).userResponse());
 
         when(clientMapper.toResponse(client)).thenAnswer(invocation -> responseDe(client));
         when(clientRepository.findById(id)).thenReturn(Optional.of(client));
-
 
         ClientResponse resultado = clientService.update(request,id,usuarioLogado(EMAIL,"CLIENTE"));
 
@@ -199,29 +204,155 @@ public class ClientServiceTest {
         verify(clientMapper).entityUpdate(request,client);
         verify(clientMapper).toResponse(client);
         verify(clientRepository, never()).save(any());
+        // sem updateUserRequest, os dados do usuário não são tocados
+        verifyNoInteractions(userRepository, userMapper, passwordEncoder);
     }
 
     @Test
     void atualizarClienteComoAdmin(){
         UUID id = UUID.randomUUID();
         Client client = clientSalvo(id);
-        UpdateClientRequest request = new UpdateClientRequest("Rafael Reinaldo",null);
-        ClientResponse responseEsperado = responseDe(client);
+        UpdateClientRequest request = new UpdateClientRequest("Rafael Reinaldo",null,null);
+        doAnswer(invocation -> {
+            client.setNome(request.nome());
+            return null;
+        }).when(clientMapper).entityUpdate(request,client);
+        ClientResponse responseEsperado = new ClientResponse(id,"Rafael Reinaldo","11999999999",
+                responseDe(client).userResponse());
 
         when(clientRepository.findById(id)).thenReturn(Optional.of(client));
-        when(clientMapper.toResponse(client)).thenReturn(responseEsperado);
+        when(clientMapper.toResponse(client)).thenAnswer(invocation -> responseDe(client));
 
         ClientResponse resultado = clientService.update(request,id,usuarioLogado("admin@email.com","ADMIN"));
 
         assertEquals(responseEsperado,resultado);
         verify(clientMapper).entityUpdate(request,client);
+        verifyNoInteractions(userRepository, userMapper, passwordEncoder);
+    }
+
+    @Test
+    void atualizarClienteComEmailESenha(){
+        UUID id = UUID.randomUUID();
+        Client client = clientSalvo(id);
+        UserModel usuario = client.getUsuario();
+        UpdateUserRequest userRequest = new UpdateUserRequest(EMAIL2,"novaSenha123");
+        UpdateClientRequest request = new UpdateClientRequest(null,null,userRequest);
+        doAnswer(invocation -> {
+            usuario.setEmail(userRequest.email());
+            return null;
+        }).when(userMapper).EntityUpdate(userRequest,usuario);
+        ClientResponse responseEsperado = new ClientResponse(id,"Rafael","11999999999",
+                new UserResponse(usuario.getId(),EMAIL2,Role.CLIENTE));
+
+        when(clientRepository.findById(id)).thenReturn(Optional.of(client));
+        when(userRepository.existsByEmailAndIdNot(EMAIL2,usuario.getId())).thenReturn(false);
+        when(passwordEncoder.encode("novaSenha123")).thenReturn("novaSenhaCriptografada");
+        when(clientMapper.toResponse(client)).thenAnswer(invocation -> responseDe(client));
+
+        ClientResponse resultado = clientService.update(request,id,usuarioLogado(EMAIL,"CLIENTE"));
+
+        assertEquals(responseEsperado,resultado);
+        // a senha é criptografada a partir do request, e não da entidade
+        assertEquals("novaSenhaCriptografada", usuario.getSenha());
+        assertEquals(EMAIL2, usuario.getEmail());
+
+        verify(userRepository).existsByEmailAndIdNot(EMAIL2,usuario.getId());
+        verify(userMapper).EntityUpdate(userRequest,usuario);
+        verify(passwordEncoder).encode("novaSenha123");
+        verify(clientMapper).entityUpdate(request,client);
+        // a entidade é gerenciada: o @Transactional salva sozinho
+        verify(userRepository, never()).save(any());
+        verify(clientRepository, never()).save(any());
+    }
+
+    @Test
+    void atualizarClienteSomenteSenha(){
+        UUID id = UUID.randomUUID();
+        Client client = clientSalvo(id);
+        UserModel usuario = client.getUsuario();
+        UpdateUserRequest userRequest = new UpdateUserRequest(null,"novaSenha123");
+        UpdateClientRequest request = new UpdateClientRequest(null,null,userRequest);
+
+        when(clientRepository.findById(id)).thenReturn(Optional.of(client));
+        when(passwordEncoder.encode("novaSenha123")).thenReturn("novaSenhaCriptografada");
+        when(clientMapper.toResponse(client)).thenAnswer(invocation -> responseDe(client));
+
+        clientService.update(request,id,usuarioLogado(EMAIL,"CLIENTE"));
+
+        assertEquals("novaSenhaCriptografada", usuario.getSenha());
+        assertEquals(EMAIL, usuario.getEmail());
+        // sem e-mail no request, não há conflito para checar
+        verify(userRepository, never()).existsByEmailAndIdNot(any(),any());
+        verify(userMapper).EntityUpdate(userRequest,usuario);
+        verify(passwordEncoder).encode("novaSenha123");
+    }
+
+    @Test
+    void atualizarClienteSomenteEmail(){
+        UUID id = UUID.randomUUID();
+        Client client = clientSalvo(id);
+        UserModel usuario = client.getUsuario();
+        UpdateUserRequest userRequest = new UpdateUserRequest(EMAIL2,null);
+        UpdateClientRequest request = new UpdateClientRequest(null,null,userRequest);
+
+        when(clientRepository.findById(id)).thenReturn(Optional.of(client));
+        when(userRepository.existsByEmailAndIdNot(EMAIL2,usuario.getId())).thenReturn(false);
+        when(clientMapper.toResponse(client)).thenAnswer(invocation -> responseDe(client));
+
+        clientService.update(request,id,usuarioLogado(EMAIL,"CLIENTE"));
+
+        assertEquals("senhaCriptografada", usuario.getSenha());
+        verify(userRepository).existsByEmailAndIdNot(EMAIL2,usuario.getId());
+        verify(userMapper).EntityUpdate(userRequest,usuario);
+        verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
+    void atualizarClienteComEmailNormalizado(){
+        // o record UpdateUserRequest faz trim + lowercase no e-mail
+        UUID id = UUID.randomUUID();
+        Client client = clientSalvo(id);
+        UserModel usuario = client.getUsuario();
+        UpdateUserRequest userRequest = new UpdateUserRequest("  Ana@Email.COM ",null);
+        UpdateClientRequest request = new UpdateClientRequest(null,null,userRequest);
+
+        when(clientRepository.findById(id)).thenReturn(Optional.of(client));
+        when(userRepository.existsByEmailAndIdNot(EMAIL2,usuario.getId())).thenReturn(true);
+
+        assertThrows(ConflitoException.class,
+                ()-> clientService.update(request,id,usuarioLogado(EMAIL,"CLIENTE")));
+
+        verify(userRepository).existsByEmailAndIdNot(EMAIL2,usuario.getId());
+    }
+
+    @Test
+    void atualizarClienteComEmailDeOutroUsuario(){
+        UUID id = UUID.randomUUID();
+        Client client = clientSalvo(id);
+        UserModel usuario = client.getUsuario();
+        UpdateUserRequest userRequest = new UpdateUserRequest(EMAIL2,"novaSenha123");
+        UpdateClientRequest request = new UpdateClientRequest("Rafael Reinaldo",null,userRequest);
+
+        when(clientRepository.findById(id)).thenReturn(Optional.of(client));
+        when(userRepository.existsByEmailAndIdNot(EMAIL2,usuario.getId())).thenReturn(true);
+
+        assertThrows(ConflitoException.class,
+                ()-> clientService.update(request,id,usuarioLogado(EMAIL,"CLIENTE")));
+
+        verify(userRepository).existsByEmailAndIdNot(EMAIL2,usuario.getId());
+        verifyNoInteractions(userMapper, passwordEncoder, clientMapper);
+        // nada foi alterado
+        assertEquals(EMAIL, usuario.getEmail());
+        assertEquals("senhaCriptografada", usuario.getSenha());
+        assertEquals("Rafael", client.getNome());
     }
 
     @Test
     void atualizarClienteDeOutroCliente(){
         UUID id = UUID.randomUUID();
         Client client = clientSalvo(id);
-        UpdateClientRequest request = new UpdateClientRequest("Rafael Reinaldo","11988888888");
+        UpdateClientRequest request = new UpdateClientRequest("Rafael Reinaldo","11988888888",
+                new UpdateUserRequest(EMAIL2,"novaSenha123"));
 
         when(clientRepository.findById(id)).thenReturn(Optional.of(client));
 
@@ -230,12 +361,13 @@ public class ClientServiceTest {
 
         verify(clientMapper, never()).entityUpdate(any(),any());
         verify(clientMapper, never()).toResponse(any());
+        verifyNoInteractions(userRepository, userMapper, passwordEncoder);
     }
 
     @Test
     void atualizarClienteNaoEncontrado(){
         UUID id = UUID.randomUUID();
-        UpdateClientRequest request = new UpdateClientRequest("Rafael Reinaldo","11988888888");
+        UpdateClientRequest request = new UpdateClientRequest("Rafael Reinaldo","11988888888",null);
 
         when(clientRepository.findById(id)).thenReturn(Optional.empty());
 
@@ -243,7 +375,7 @@ public class ClientServiceTest {
                 ()-> clientService.update(request,id,usuarioLogado(EMAIL,"CLIENTE")));
 
         verify(clientRepository).findById(id);
-        verifyNoInteractions(clientMapper);
+        verifyNoInteractions(clientMapper, userRepository, userMapper, passwordEncoder);
     }
 
 
