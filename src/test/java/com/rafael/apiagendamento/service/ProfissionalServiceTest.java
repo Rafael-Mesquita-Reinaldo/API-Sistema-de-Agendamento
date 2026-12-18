@@ -4,10 +4,12 @@ import com.rafael.apiagendamento.dto.profissional.CreateProfissionalRequest;
 import com.rafael.apiagendamento.dto.profissional.ProfissionalResponse;
 import com.rafael.apiagendamento.dto.profissional.UpdateProfissionalRequest;
 import com.rafael.apiagendamento.dto.users.CreateUserRequest;
+import com.rafael.apiagendamento.dto.users.UpdateUserRequest;
 import com.rafael.apiagendamento.dto.users.UserResponse;
 import com.rafael.apiagendamento.exceptions.ConflitoException;
 import com.rafael.apiagendamento.exceptions.DadosNaoEncontradoException;
 import com.rafael.apiagendamento.mappers.ProfissionalMapper;
+import com.rafael.apiagendamento.mappers.UserMapper;
 import com.rafael.apiagendamento.model.Profissional;
 import com.rafael.apiagendamento.model.Role;
 import com.rafael.apiagendamento.model.UserModel;
@@ -45,6 +47,8 @@ public class ProfissionalServiceTest {
     private UserRepository userRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private UserMapper userMapper;
     @InjectMocks
     private ProfissionalService profissionalService;
 
@@ -198,7 +202,7 @@ public class ProfissionalServiceTest {
     void atualizarProfissionalSendoODono(){
         UUID id = UUID.randomUUID();
         Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
-        UpdateProfissionalRequest request = new UpdateProfissionalRequest("João Silva","Cabeleireiro");
+        UpdateProfissionalRequest request = new UpdateProfissionalRequest("João Silva","Cabeleireiro",null);
         doAnswer(invocation -> {
             profissional.setNome(request.nome());
             profissional.setEspecialidade(request.especialidade());
@@ -216,29 +220,154 @@ public class ProfissionalServiceTest {
         verify(profissionalMapper).updateEntity(request,profissional);
         verify(profissionalMapper).toResponse(profissional);
         verify(profissionalRepository, never()).save(any());
+        // sem updateUserRequest, os dados do usuário não são tocados
+        verifyNoInteractions(userRepository, userMapper, passwordEncoder);
     }
 
     @Test
     void atualizarProfissionalComoAdmin(){
         UUID id = UUID.randomUUID();
         Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
-        UpdateProfissionalRequest request = new UpdateProfissionalRequest(null,"Cabeleireiro");
-        ProfissionalResponse responseEsperado = responseDe(profissional);
+        UpdateProfissionalRequest request = new UpdateProfissionalRequest(null,"Cabeleireiro",null);
+        doAnswer(invocation -> {
+            profissional.setEspecialidade(request.especialidade());
+            return null;
+        }).when(profissionalMapper).updateEntity(request,profissional);
+        ProfissionalResponse responseEsperado = new ProfissionalResponse(id, "João", "Cabeleireiro", new UserResponse(profissional.getUsuario().getId(), profissional.getUsuario().getEmail(), profissional.getUsuario().getRole()));
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
-        when(profissionalMapper.toResponse(profissional)).thenReturn(responseEsperado);
+        when(profissionalMapper.toResponse(profissional)).thenAnswer(invocation -> responseDe(profissional));
 
         ProfissionalResponse resultado = profissionalService.update(request,id,usuarioLogado("admin@email.com","ADMIN"));
 
         assertEquals(responseEsperado,resultado);
         verify(profissionalMapper).updateEntity(request,profissional);
+        verifyNoInteractions(userRepository, userMapper, passwordEncoder);
+    }
+
+    @Test
+    void atualizarProfissionalComEmailESenha(){
+        UUID id = UUID.randomUUID();
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
+        UserModel usuario = profissional.getUsuario();
+        UpdateUserRequest userRequest = new UpdateUserRequest(EMAIL2,"novaSenha123");
+        UpdateProfissionalRequest request = new UpdateProfissionalRequest(null,null,userRequest);
+        doAnswer(invocation -> {
+            usuario.setEmail(userRequest.email());
+            return null;
+        }).when(userMapper).EntityUpdate(userRequest,usuario);
+        ProfissionalResponse responseEsperado = new ProfissionalResponse(id, "João", "Barbeiro", new UserResponse(usuario.getId(), EMAIL2, Role.PROFISSIONAL));
+
+        when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
+        when(userRepository.existsByEmailAndIdNot(EMAIL2,usuario.getId())).thenReturn(false);
+        when(passwordEncoder.encode("novaSenha123")).thenReturn("novaSenhaCriptografada");
+        when(profissionalMapper.toResponse(profissional)).thenAnswer(invocation -> responseDe(profissional));
+
+        ProfissionalResponse resultado = profissionalService.update(request,id,usuarioLogado(EMAIL1,"PROFISSIONAL"));
+
+        assertEquals(responseEsperado,resultado);
+        // a senha é criptografada a partir do request, e não da entidade
+        assertEquals("novaSenhaCriptografada", usuario.getSenha());
+        assertEquals(EMAIL2, usuario.getEmail());
+
+        verify(userRepository).existsByEmailAndIdNot(EMAIL2,usuario.getId());
+        verify(userMapper).EntityUpdate(userRequest,usuario);
+        verify(passwordEncoder).encode("novaSenha123");
+        verify(profissionalMapper).updateEntity(request,profissional);
+        // a entidade é gerenciada: o @Transactional salva sozinho
+        verify(userRepository, never()).save(any());
+        verify(profissionalRepository, never()).save(any());
+    }
+
+    @Test
+    void atualizarProfissionalSomenteSenha(){
+        UUID id = UUID.randomUUID();
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
+        UserModel usuario = profissional.getUsuario();
+        UpdateUserRequest userRequest = new UpdateUserRequest(null,"novaSenha123");
+        UpdateProfissionalRequest request = new UpdateProfissionalRequest(null,null,userRequest);
+
+        when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
+        when(passwordEncoder.encode("novaSenha123")).thenReturn("novaSenhaCriptografada");
+        when(profissionalMapper.toResponse(profissional)).thenAnswer(invocation -> responseDe(profissional));
+
+        profissionalService.update(request,id,usuarioLogado(EMAIL1,"PROFISSIONAL"));
+
+        assertEquals("novaSenhaCriptografada", usuario.getSenha());
+        assertEquals(EMAIL1, usuario.getEmail());
+        // sem e-mail no request, não há conflito para checar
+        verify(userRepository, never()).existsByEmailAndIdNot(any(),any());
+        verify(userMapper).EntityUpdate(userRequest,usuario);
+        verify(passwordEncoder).encode("novaSenha123");
+    }
+
+    @Test
+    void atualizarProfissionalSomenteEmail(){
+        UUID id = UUID.randomUUID();
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
+        UserModel usuario = profissional.getUsuario();
+        UpdateUserRequest userRequest = new UpdateUserRequest(EMAIL2,null);
+        UpdateProfissionalRequest request = new UpdateProfissionalRequest(null,null,userRequest);
+
+        when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
+        when(userRepository.existsByEmailAndIdNot(EMAIL2,usuario.getId())).thenReturn(false);
+        when(profissionalMapper.toResponse(profissional)).thenAnswer(invocation -> responseDe(profissional));
+
+        profissionalService.update(request,id,usuarioLogado(EMAIL1,"PROFISSIONAL"));
+
+        // sem senha no request, a senha atual é mantida
+        assertEquals("senhaCriptografada", usuario.getSenha());
+        verify(userRepository).existsByEmailAndIdNot(EMAIL2,usuario.getId());
+        verify(userMapper).EntityUpdate(userRequest,usuario);
+        verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
+    void atualizarProfissionalComEmailNormalizado(){
+        // o record UpdateUserRequest faz trim + lowercase no e-mail
+        UUID id = UUID.randomUUID();
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
+        UserModel usuario = profissional.getUsuario();
+        UpdateUserRequest userRequest = new UpdateUserRequest("  Pedro@Gmail.COM ",null);
+        UpdateProfissionalRequest request = new UpdateProfissionalRequest(null,null,userRequest);
+
+        when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
+        when(userRepository.existsByEmailAndIdNot(EMAIL2,usuario.getId())).thenReturn(true);
+
+        assertThrows(ConflitoException.class,
+                ()-> profissionalService.update(request,id,usuarioLogado(EMAIL1,"PROFISSIONAL")));
+
+        verify(userRepository).existsByEmailAndIdNot(EMAIL2,usuario.getId());
+    }
+
+    @Test
+    void atualizarProfissionalComEmailDeOutroUsuario(){
+        UUID id = UUID.randomUUID();
+        Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
+        UserModel usuario = profissional.getUsuario();
+        UpdateUserRequest userRequest = new UpdateUserRequest(EMAIL2,"novaSenha123");
+        UpdateProfissionalRequest request = new UpdateProfissionalRequest("João Silva",null,userRequest);
+
+        when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
+        when(userRepository.existsByEmailAndIdNot(EMAIL2,usuario.getId())).thenReturn(true);
+
+        assertThrows(ConflitoException.class,
+                ()-> profissionalService.update(request,id,usuarioLogado(EMAIL1,"PROFISSIONAL")));
+
+        verify(userRepository).existsByEmailAndIdNot(EMAIL2,usuario.getId());
+        verifyNoInteractions(userMapper, passwordEncoder, profissionalMapper);
+        // nada foi alterado
+        assertEquals(EMAIL1, usuario.getEmail());
+        assertEquals("senhaCriptografada", usuario.getSenha());
+        assertEquals("João", profissional.getNome());
     }
 
     @Test
     void atualizarProfissionalDeOutroProfissional(){
         UUID id = UUID.randomUUID();
         Profissional profissional = profissionalSalvo(id,"João",EMAIL1);
-        UpdateProfissionalRequest request = new UpdateProfissionalRequest("João Silva","Cabeleireiro");
+        UpdateProfissionalRequest request = new UpdateProfissionalRequest("João Silva","Cabeleireiro",
+                new UpdateUserRequest(EMAIL2,"novaSenha123"));
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.of(profissional));
 
@@ -247,12 +376,13 @@ public class ProfissionalServiceTest {
 
         verify(profissionalMapper, never()).updateEntity(any(),any());
         verify(profissionalMapper, never()).toResponse(any());
+        verifyNoInteractions(userRepository, userMapper, passwordEncoder);
     }
 
     @Test
     void atualizarProfissionalNaoEncontrado(){
         UUID id = UUID.randomUUID();
-        UpdateProfissionalRequest request = new UpdateProfissionalRequest("João Silva","Cabeleireiro");
+        UpdateProfissionalRequest request = new UpdateProfissionalRequest("João Silva","Cabeleireiro",null);
 
         when(profissionalRepository.findById(id)).thenReturn(Optional.empty());
 
@@ -260,7 +390,7 @@ public class ProfissionalServiceTest {
                 ()-> profissionalService.update(request,id,usuarioLogado(EMAIL1,"PROFISSIONAL")));
 
         verify(profissionalRepository).findById(id);
-        verifyNoInteractions(profissionalMapper);
+        verifyNoInteractions(profissionalMapper, userRepository, userMapper, passwordEncoder);
     }
 
     @Test
