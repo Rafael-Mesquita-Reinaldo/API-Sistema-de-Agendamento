@@ -3,12 +3,15 @@ package com.rafael.apiagendamento.service;
 import com.rafael.apiagendamento.dto.profissional.CreateProfissionalRequest;
 import com.rafael.apiagendamento.dto.profissional.ProfissionalResponse;
 import com.rafael.apiagendamento.dto.profissional.UpdateProfissionalRequest;
+import com.rafael.apiagendamento.dto.users.UpdateUserRequest;
 import com.rafael.apiagendamento.exceptions.ConflitoException;
 import com.rafael.apiagendamento.exceptions.DadosNaoEncontradoException;
 import com.rafael.apiagendamento.mappers.ProfissionalMapper;
+import com.rafael.apiagendamento.mappers.UserMapper;
 import com.rafael.apiagendamento.model.Client;
 import com.rafael.apiagendamento.model.Profissional;
 import com.rafael.apiagendamento.model.Role;
+import com.rafael.apiagendamento.model.UserModel;
 import com.rafael.apiagendamento.repository.ProfissionalRepository;
 import com.rafael.apiagendamento.repository.UserRepository;
 import com.rafael.apiagendamento.specification.ProfissionalSpecification;
@@ -36,6 +39,7 @@ public class ProfissionalService {
     private final ProfissionalMapper profissionalMapper;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UserMapper userMapper;
 
     @Transactional
     public ProfissionalResponse create(CreateProfissionalRequest createProfissionalRequest){
@@ -60,6 +64,19 @@ public class ProfissionalService {
     public ProfissionalResponse update(UpdateProfissionalRequest updateProfissionalRequest,UUID id,UserDetails usuarioLogado){
         Profissional profissional = profissionalRepository.findById(id).orElseThrow(()-> new DadosNaoEncontradoException(id));
         verificarDono(profissional,usuarioLogado);
+        UpdateUserRequest userRequest = updateProfissionalRequest.updateUserRequest();
+        if (userRequest!=null){
+            UserModel userModel = profissional.getUsuario();
+
+            if (userRequest.email()!=null && userRepository.existsByEmailAndIdNot(userRequest.email(),userModel.getId())){
+                throw new ConflitoException("Email existente.");
+            }
+            userMapper.EntityUpdate(userRequest,userModel);
+            if(userRequest.senha()!=null){
+                userModel.setSenha(passwordEncoder.encode(userRequest.senha()));
+            }
+        }
+
         profissionalMapper.updateEntity(updateProfissionalRequest,profissional);
         return profissionalMapper.toResponse(profissional);
     }
